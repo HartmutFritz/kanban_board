@@ -1,0 +1,55 @@
+# Deployment contract: Tailscale Serve runs on the host and forwards HTTPS to
+# this loopback-only application port. PostgreSQL has no published host port.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: kanban
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: kanban
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U kanban -d kanban']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+  app:
+    build: .
+    init: true
+    environment:
+      PGHOST: db
+      PGPORT: 5432
+      PGUSER: kanban
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      PGDATABASE: kanban
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?PUBLIC_ORIGIN is required}
+      REQUIRE_HTTPS: 'true'
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+      REGISTRATION: ${REGISTRATION:-open}
+      AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-10}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      OPERATION_RETENTION_DAYS: ${OPERATION_RETENTION_DAYS:-90}
+      PORT: 3000
+      NODE_ENV: production
+    ports:
+      - '127.0.0.1:${APP_PORT:-3000}:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 7s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+volumes:
+  postgres-data:

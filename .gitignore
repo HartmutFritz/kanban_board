@@ -1,0 +1,12 @@
+AGENTS.md
+CLAUDE.md
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+!.env.homelab.example
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo

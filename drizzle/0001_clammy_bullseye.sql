@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "tips_dismissed" boolean DEFAULT false NOT NULL;

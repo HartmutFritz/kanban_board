@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "shortcuts" jsonb DEFAULT '{}'::jsonb NOT NULL;
